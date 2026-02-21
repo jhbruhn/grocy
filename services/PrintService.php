@@ -169,4 +169,44 @@ class PrintService extends BaseService
 		$printer->selectPrintMode();
 		$printer->feed(2);
 	}
+
+	public static function convertHtmlToPlainText(string $html): string
+	{
+		if (empty($html))
+		{
+			return '';
+		}
+
+		$text = preg_replace('/<\/p>/i', "\n\n", $html);
+		$text = preg_replace('/<br\s*\/?>/i', "\n", $text);
+		$text = preg_replace('/<\/li>/i', "\n\n", $text);
+		$text = preg_replace('/<\/h[1-6]>/i', "\n\n", $text);
+
+		$text = preg_replace('/<li[^>]*>/i', "- ", $text);
+
+		$text = preg_replace_callback('/<ol[^>]*>(.*?)<\/ol>/is', function($matches) {
+			$content = $matches[1];
+			$items = preg_split('/<li[^>]*>/', $content);
+			$result = '';
+			$counter = 1;
+			foreach ($items as $item) {
+				$item = trim($item);
+				if (!empty($item)) {
+					$result .= $counter . ". " . $item;
+					$counter++;
+				}
+			}
+			return $result;
+		}, $text);
+
+		$text = strip_tags($text);
+
+		$text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5);
+
+		$text = preg_replace("/[ \t]+/", " ", $text);
+		$text = preg_replace("/\n{3,}/", "\n\n", $text);
+		$text = trim($text);
+
+		return $text;
+	}
 }
