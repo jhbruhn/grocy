@@ -47,14 +47,17 @@ class PrintApiController extends BaseApiController
 			$recipeId = $params['recipe'];
 
 			$recipe = $this->getDatabase()->recipes()->where('id', $recipeId)->fetch();
+			$recipeResolved = $this->getDatabase()->recipes_resolved()->where('recipe_id', $recipeId)->fetch();
 			$grocycode = (string)(new Grocycode(Grocycode::RECIPE, $recipeId));
 
 			$title = $recipe->name;
 			$servings = $recipe->desired_servings;
+			$calories = $recipeResolved ? $recipeResolved->calories : null;
+			$costs = $recipeResolved ? $recipeResolved->costs : null;
 
 			$items = $this->getRecipesService()->GetRecipePositionsInPrintableStrings($recipeId);
 			$preparation = preg_replace("/\n\s+/", "\n", rtrim(html_entity_decode(strip_tags($recipe->description))));
-			return $this->ApiResponse($response, $this->getPrintService()->printRecipe($grocycode, $title, $items, $preparation));
+			return $this->ApiResponse($response, $this->getPrintService()->printRecipe($grocycode, $title, $servings, $calories, $costs, $items, $preparation));
 		}
 		catch (\Exception $ex)
 		{

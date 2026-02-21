@@ -173,18 +173,30 @@ class RecipesService extends BaseService
 		}
 
 
-		$recipePositions = $this->getDatabase()->recipes_pos_resolved()->where('recipe_id', $recipeId)->fetchAll();
+		$recipePositions = $this->getDatabase()->recipes_pos_resolved()->where('recipe_id', $recipeId)->orderBy('ingredient_group', 'ASC', 'product_group', 'ASC')->fetchAll();
 
-		$strings = array();
+		$items = array();
 
 		foreach ($recipePositions as $recipePosition)
 		{
 			$qu = $this->getDatabase()->quantity_units()->where('id', $recipePosition->qu_id)->fetch();
 			$unit = $recipePosition->recipe_amount > 1 ? $qu->name_plural : $qu->name;
-			array_push($strings, $recipePosition->recipe_amount . " " . $unit . " " . $recipePosition->product_name);
+
+			$amountText = !empty($recipePosition->recipe_variable_amount)
+				? $recipePosition->recipe_variable_amount
+				: $recipePosition->recipe_amount . " " . $unit;
+
+			$item = [
+				'text' => $amountText . " " . $recipePosition->product_name,
+				'ingredient_group' => $recipePosition->ingredient_group ?? null,
+				'product_group' => $recipePosition->product_group ?? null,
+				'note' => !empty($recipePosition->note) ? $recipePosition->note : null
+			];
+
+			array_push($items, $item);
 		}
 
-		return $strings;
+		return $items;
 	}
 
 	private function RecipeExists($recipeId)

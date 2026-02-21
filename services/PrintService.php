@@ -36,7 +36,7 @@ class PrintService extends BaseService
 		];
 	}
 
-	public function printRecipe(string $grocycode, string $title, array $items, string $preparation = ''): array
+	public function printRecipe(string $grocycode, string $title, $servings, $calories, $costs, array $items, string $preparation = ''): array
 	{
 		$printer = self::getPrinterHandle();
 		if ($printer === false)
@@ -44,7 +44,7 @@ class PrintService extends BaseService
 			throw new \Exception('Unable to connect to printer');
 		}
 
-
+		// Title
 		$printer->setJustification(Printer::JUSTIFY_CENTER);
 		$printer->setTextSize(2, 2);
 		$printer->text($title);
@@ -52,21 +52,81 @@ class PrintService extends BaseService
 		$printer->setJustification(Printer::JUSTIFY_LEFT);
 		$printer->setTextSize(1, 1);
 
-		foreach ($items as $line)
+		if ($servings)
 		{
-			$printer->text("- " . $line);
+			$printer->text($this->getLocalizationService()->__t("Servings") . ": " . $servings);
+			$printer->feed();
+		}
+		if ($calories && $calories > 0)
+		{
+			$printer->text($calories . " " . GROCY_ENERGY_UNIT . " " . $this->getLocalizationService()->__t("per serving"));
+			$printer->feed();
+		}
+		if ($costs)
+		{
+			$printer->text($this->getLocalizationService()->__t("Costs") . ": " . number_format($costs, 2) . " " . GROCY_CURRENCY);
 			$printer->feed();
 		}
 
-		if ($preparation != '') {
-			$printer->feed(2);
+		$lastIngredientGroup = null;
+		$lastProductGroup = null;
 
+		foreach ($items as $item)
+		{
+			if (isset($item['ingredient_group']) && $item['ingredient_group'] !== $lastIngredientGroup)
+			{
+				$printer->feed();
+				$printer->setEmphasis(true);
+				$printer->text($item['ingredient_group']);
+				$printer->setEmphasis(false);
+				$printer->feed();
+				$lastIngredientGroup = $item['ingredient_group'];
+				$lastProductGroup = null; 
+			}
+
+			if (isset($item['product_group']) && $item['product_group'] !== $lastProductGroup)
+			{
+				$indent = isset($item['ingredient_group']) && $item['ingredient_group'] ? "  " : "";
+				$printer->setEmphasis(true);
+				$printer->text($indent . $item['product_group']);
+				$printer->setEmphasis(false);
+				$printer->feed();
+				$lastProductGroup = $item['product_group'];
+			}
+
+			$indent = "";
+			if (isset($item['ingredient_group']) && $item['ingredient_group'])
+			{
+				$indent .= "  ";
+			}
+			if (isset($item['product_group']) && $item['product_group'])
+			{
+				$indent .= "  ";
+			}
+
+			$printer->text($indent . "- " . $item['text']);
+			$printer->feed();
+
+			if (isset($item['note']) && !empty($item['note']))
+			{
+				$printer->text($indent . "    " . $item['note']);
+				$printer->feed();
+			}
+		}
+
+		if ($preparation != '')
+		{
+			$printer->feed(2);
+			$printer->setEmphasis(true);
+			$printer->text($this->getLocalizationService()->__t("Preparation"));
+			$printer->setEmphasis(false);
+			$printer->feed();
 			$printer->text($preparation);
 		}
 
 		$printer->feed(2);
 		$printer->setJustification(Printer::JUSTIFY_CENTER);
-		$printer->qrcode($grocycode);
+		$printer->qrcode($grocycode, Printer::QR_ECLEVEL_L, 5);
 		$printer->text($grocycode);
 
 		$printer->feed(3);
