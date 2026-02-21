@@ -4403,6 +4403,53 @@
 					}
 				}
 			}
+		},
+		"/print/recipe/thermal": {
+			"get": {
+				"summary": "Prints the recipe with a thermal printer",
+				"tags": [
+					"Print"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "recipe",
+						"required": false,
+						"description": "Recipe list id",
+						"schema": {
+							"type": "integer",
+							"default": 1
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Returns OK if the printing was successful",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"result": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "The operation was not successful",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error400"
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	},
 	"components": {

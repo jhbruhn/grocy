@@ -36,6 +36,48 @@ class PrintService extends BaseService
 		];
 	}
 
+	public function printRecipe(string $grocycode, string $title, array $items, string $preparation = ''): array
+	{
+		$printer = self::getPrinterHandle();
+		if ($printer === false)
+		{
+			throw new \Exception('Unable to connect to printer');
+		}
+
+
+		$printer->setJustification(Printer::JUSTIFY_CENTER);
+		$printer->setTextSize(2, 2);
+		$printer->text($title);
+		$printer->feed(2);
+		$printer->setJustification(Printer::JUSTIFY_LEFT);
+		$printer->setTextSize(1, 1);
+
+		foreach ($items as $line)
+		{
+			$printer->text("- " . $line);
+			$printer->feed();
+		}
+
+		if ($preparation != '') {
+			$printer->feed(2);
+
+			$printer->text($preparation);
+		}
+
+		$printer->feed(2);
+		$printer->setJustification(Printer::JUSTIFY_CENTER);
+		$printer->qrcode($grocycode);
+		$printer->text($grocycode);
+
+		$printer->feed(3);
+		$printer->cut();
+		$printer->close();
+
+		return [
+			'result' => 'OK'
+		];
+	}
+
 	private static function getPrinterHandle()
 	{
 		if (GROCY_TPRINTER_IS_NETWORK_PRINTER)

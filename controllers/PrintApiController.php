@@ -3,6 +3,7 @@
 namespace Grocy\Controllers;
 
 use Grocy\Controllers\Users\User;
+use Grocy\Helpers\Grocycode;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -29,6 +30,31 @@ class PrintApiController extends BaseApiController
 			}
 			$items = $this->getStockService()->GetShoppinglistInPrintableStrings($listId);
 			return $this->ApiResponse($response, $this->getPrintService()->printShoppingList($printHeader, $items));
+		}
+		catch (\Exception $ex)
+		{
+			return $this->GenericErrorResponse($response, $ex->getMessage());
+		}
+	}
+
+	public function PrintRecipeThermal(Request $request, Response $response, array $args)
+	{
+		try
+		{
+			User::checkPermission($request, User::PERMISSION_RECIPES);
+
+			$params = $request->getQueryParams();
+			$recipeId = $params['recipe'];
+
+			$recipe = $this->getDatabase()->recipes()->where('id', $recipeId)->fetch();
+			$grocycode = (string)(new Grocycode(Grocycode::RECIPE, $recipeId));
+
+			$title = $recipe->name;
+			$servings = $recipe->desired_servings;
+
+			$items = $this->getRecipesService()->GetRecipePositionsInPrintableStrings($recipeId);
+			$preparation = preg_replace("/\n\s+/", "\n", rtrim(html_entity_decode(strip_tags($recipe->description))));
+			return $this->ApiResponse($response, $this->getPrintService()->printRecipe($grocycode, $title, $items, $preparation));
 		}
 		catch (\Exception $ex)
 		{

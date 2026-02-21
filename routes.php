@@ -226,6 +226,7 @@ $app->group('/api', function (RouteCollectorProxy $group)
 
 	//Printing
 	$group->get('/print/shoppinglist/thermal', '\Grocy\Controllers\PrintApiController:PrintShoppingListThermal');
+	$group->get('/print/recipe/thermal', '\Grocy\Controllers\PrintApiController:PrintRecipeThermal');
 
 	// Batteries
 	$group->get('/batteries', '\Grocy\Controllers\BatteriesApiController:Current');

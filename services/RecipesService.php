@@ -166,6 +166,27 @@ class RecipesService extends BaseService
 		return $lastInsertId;
 	}
 
+	public function GetRecipePositionsInPrintableStrings($recipeId) {
+		if (!$this->RecipeExists($recipeId))
+		{
+			throw new \Exception('Recipe does not exist');
+		}
+
+
+		$recipePositions = $this->getDatabase()->recipes_pos_resolved()->where('recipe_id', $recipeId)->fetchAll();
+
+		$strings = array();
+
+		foreach ($recipePositions as $recipePosition)
+		{
+			$qu = $this->getDatabase()->quantity_units()->where('id', $recipePosition->qu_id)->fetch();
+			$unit = $recipePosition->recipe_amount > 1 ? $qu->name_plural : $qu->name;
+			array_push($strings, $recipePosition->recipe_amount . " " . $unit . " " . $recipePosition->product_name);
+		}
+
+		return $strings;
+	}
+
 	private function RecipeExists($recipeId)
 	{
 		$recipeRow = $this->getDataBase()->recipes()->where('id = :1', $recipeId)->fetch();
