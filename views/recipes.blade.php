@@ -358,6 +358,7 @@
 									<a class="btn recipe-print"
 										href="#"
 										data-toggle="tooltip"
+										data-recipe-id="{{ $recipe->id }}"
 										title="{{ $__t('Print') }}">
 										<i class="fa-solid fa-print"></i>
 									</a>

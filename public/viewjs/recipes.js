@@ -378,13 +378,95 @@ $(".recipe-print").on('click', function(e)
 {
 	e.preventDefault();
 
-	$("#selectedRecipeCard").removeClass("fullscreen");
-	$("body").removeClass("fullscreen-card");
-	$("#selectedRecipeCard .card-header").removeClass("fixed-top");
-	$("#selectedRecipeCard .card-body").removeClass("mt-5");
+	var recipeId = $(e.currentTarget).attr('data-recipe-id');
 
-	window.history.replaceState(null, null, " ");
-	window.print();
+	var sizePrintDialog = 'medium';
+
+	var printButtons = {
+		cancel: {
+			label: __t('Cancel'),
+			className: 'btn-secondary',
+			callback: function()
+			{
+				$(".modal").last().modal("hide");
+			}
+		},
+		printtp: {
+			label: __t('Thermal printer'),
+			className: 'btn-secondary',
+			callback: function()
+			{
+				var thermalPrintDialog = bootbox.dialog({
+					title: __t('Printing'),
+					message: '<p><i class="fa fa-spin fa-spinner"></i> ' + __t('Connecting to printer...') + '</p>'
+				});
+
+				// Delaying for one second so that the alert can be closed
+				setTimeout(function()
+				{
+					Grocy.Api.Get('print/recipe/thermal?recipe=' + recipeId,
+						function(result)
+						{
+							$(".modal").last().modal("hide");
+						},
+						function(xhr)
+						{
+							console.error(xhr);
+							var validResponse = true;
+
+							try
+							{
+								var jsonError = JSON.parse(xhr.responseText);
+							}
+							catch (e)
+							{
+								validResponse = false;
+							}
+
+							if (validResponse)
+							{
+								thermalPrintDialog.find('.bootbox-body').html(__t('Unable to print') + '<br><pre><code>' + jsonError.error_message + '</pre></code>');
+							}
+							else
+							{
+								thermalPrintDialog.find('.bootbox-body').html(__t('Unable to print') + '<br><pre><code>' + xhr.responseText + '</pre></code>');
+							}
+						}
+					);
+				}, 1000);
+			}
+		},
+		print: {
+			label: __t('Print'),
+			className: 'btn-primary',
+			callback: function()
+			{
+				$("#selectedRecipeCard").removeClass("fullscreen");
+				$("body").removeClass("fullscreen-card");
+				$("#selectedRecipeCard .card-header").removeClass("fixed-top");
+				$("#selectedRecipeCard .card-body").removeClass("mt-5");
+
+				window.history.replaceState(null, null, " ");
+				window.print();
+			}
+		},
+	};
+
+	if (!Grocy.FeatureFlags["GROCY_FEATURE_FLAG_THERMAL_PRINTER"])
+	{
+		printButtons.print.callback();
+	}
+	else
+	{
+		bootbox.dialog({
+			message: __t('Print options'),
+			size: sizePrintDialog,
+			backdrop: true,
+			closeButton: false,
+			className: "d-print-none",
+			buttons: printButtons
+		});
+	}
 });
 
 $('#servings-scale').keyup(function(event)
